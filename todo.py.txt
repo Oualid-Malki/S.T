@@ -1,0 +1,63 @@
+import ipywidgets as widgets
+from IPython.display import display
+import json
+import os
+
+f = 'tasks_jupyter.json'
+tasks = json.load(open(f)) if os.path.exists(f) else []
+
+def save_tasks():
+    json.dump(tasks, open(f, 'w'))
+
+def refresh_list():
+    # بناء قائمة جديدة من المهام
+    options = []
+    for i, t in enumerate(tasks, 1):
+        status = '✔️' if t['done'] else '❌'
+        options.append(f"{i}. {status} {t['task']}")
+    # تحديث الخيارات في الـ SelectMultiple
+    list_widget.options = options
+
+def add_task_handler(b):
+    task = task_input.value.strip()
+    if task:
+        tasks.append({"task": task, "done": False})
+        save_tasks()
+        refresh_list()
+        task_input.value = ''
+
+def delete_task_handler(b):
+    selected = list_widget.index
+    if selected is not None and 0 <= selected < len(tasks):
+        tasks.pop(selected)
+        save_tasks()
+        refresh_list()
+
+def mark_done_handler(b):
+    selected = list_widget.index
+    if selected is not None and 0 <= selected < len(tasks):
+        tasks[selected]['done'] = True
+        save_tasks()
+        refresh_list()
+
+# إنشاء العناصر
+task_input = widgets.Text(placeholder="أدخل المهمة...", description="المهمة:")
+add_btn = widgets.Button(description="➕ إضافة")
+delete_btn = widgets.Button(description="❌ حذف المحدد")
+done_btn = widgets.Button(description="✅ تم الإنجاز")
+list_widget = widgets.SelectMultiple(rows=8, description="المهام:")
+
+# ربط الأزرار
+add_btn.on_click(add_task_handler)
+delete_btn.on_click(delete_task_handler)
+done_btn.on_click(mark_done_handler)
+
+# ترتيب الواجهة
+UI = widgets.VBox([
+    widgets.HBox([task_input, add_btn]),
+    list_widget,
+    widgets.HBox([delete_btn, done_btn])
+])
+
+display(UI)
+refresh_list()
